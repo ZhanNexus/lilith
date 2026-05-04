@@ -1,0 +1,12 @@
+beautifulsoup4
+requests
+termcolor
+git+https://github.com/ZhanNexus/neonize@patch-1
+dotenv
+py-yt-search
+aiosqlite
+sqlalchemy
+watchdog
+ollama
+psycopg2-binary
+python-socketio[client]

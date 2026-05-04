@@ -1,0 +1,7 @@
+__pycache__
+.env
+*sql*
+.venv
+pyproject.toml
+.python-version
+.ruff_cache
