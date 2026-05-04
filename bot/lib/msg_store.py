@@ -158,7 +158,6 @@ class InMemoryStore:
     def get_message(self, message_id: str) -> Optional["StoredMessage"]:
         return self._messages.get(message_id)
 
-    # Memakai gaya List Comprehension yang jauh lebih cepat dari loop biasa
     def get_messages_by_chat_id(
         self, chat_id: str, limit: int = 100
     ) -> List["StoredMessage"]:
@@ -216,7 +215,7 @@ class DatabaseManager:
     def save_message(self, stored_msg: StoredMessage):
         with self.SessionLocal() as db:
             try:
-                db.merge(stored_msg.to_model())  # Sihir Upsert
+                db.merge(stored_msg.to_model()) 
                 db.commit()
             except Exception as e:
                 db.rollback()
@@ -309,17 +308,11 @@ class MessageStore:
         self.in_memory_store = InMemoryStore()
         self.db_manager = DatabaseManager(db_path)
         self.save_lock = threading.Lock()
-
-        # SIHIR BARU: Bikin Executor (Jalur Khusus) untuk Database
-        # Biar nggak tabrakan sama proses client.get_me() atau neonize
         self.executor = ThreadPoolExecutor(max_workers=5)
-
-    # --- ASYNC METHODS (Untuk load banyak ke DB) ---
 
     async def save_message(self, stored_msg: StoredMessage):
         self.in_memory_store.add_message(stored_msg)
         loop = asyncio.get_running_loop()
-        # Pakai self.executor bukannya None
         await loop.run_in_executor(self.executor, self._save_to_db, stored_msg)
 
     async def save_messages_batch(self, stored_messages: List[StoredMessage]):
@@ -395,8 +388,6 @@ class MessageStore:
             self.executor, self.db_manager.save_messages_batch, all_messages
         )
 
-    # --- SYNC METHODS (Untuk akses ringan / tunggal) ---
-
     def get_message(self, message_id: str) -> Optional[StoredMessage]:
         msg = self.in_memory_store.get_message(message_id)
         if msg:
@@ -424,18 +415,10 @@ class MessageStore:
         with self.save_lock:
             self.db_manager.save_message(stored_msg)
 
-
-# =========================
-# GLOBAL INSTANCE & EVENT HELPER
-# =========================
-
 store = MessageStore(config.namedb)
 
 
 async def save_message_to_store(client, message_ev):
-    """
-    Simpan message event ke store (memory + database)
-    """
     try:
         from .serialize import Mess
         from neonize.utils import get_message_type
@@ -484,5 +467,4 @@ async def save_message_to_store(client, message_ev):
         await store.save_message(stored_msg)
 
     except Exception as e:
-        # NOTE: Pertimbangkan untuk pakai modul `logging` seperti yang kita bahas sebelumnya ya!
         print(f"[msg_store] save_message_to_store error: {e}")

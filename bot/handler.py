@@ -131,19 +131,15 @@ async def handler(client, message):
         if not any([is_owner, is_group, is_newsletter]):
             return
 
-        # Variables for plugins
         group_meta = None
         is_admin = False
         is_bot_admin = False
-
-        # --- EXECUTE COMMAND PLUGINS ---
+        
         if is_cmd and command in client.command_plugins:
             cmd_info = client.command_plugins[command]
 
             if cmd_info.get("owner") and not is_owner:
                 return await m.reply("❌ Kamu bukan owner!")
-
-            # LAZY FETCHING: Ambil data grup HANYA jika command butuh admin
             need_admin = cmd_info.get("admin")
             need_bot_admin = cmd_info.get("botAdmin")
 
@@ -161,7 +157,6 @@ async def handler(client, message):
                     if not is_bot_admin:
                         return await m.reply("❌ Bot harus jadi admin dulu!")
 
-            # Jalankan Command
             await cmd_info["exec"](
                 client=client,
                 m=m,
@@ -185,7 +180,6 @@ async def handler(client, message):
             _log_plugins(cmd_info.get("name", "Command"), m, g_name, command)
             return
 
-        # --- EXECUTE NON-COMMAND PLUGINS ---
         for plugin in client.plugins:
             if "command" in plugin.get("config", {}):
                 continue

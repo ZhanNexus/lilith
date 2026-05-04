@@ -12,16 +12,11 @@ os.makedirs(JSON_DIR, exist_ok=True)
 
 class CacheManager:
     def __init__(self):
-        # Anti duplicate (O(1) Lookup, sangat cepat)
         self.anti_duplicate = OrderedDict()
         self.max_duplicate = 10000
-
-        # Cache memori
         self.group_cache: Dict[str, tuple[Any, float]] = {}
         self.admin_cache: Dict[str, tuple[bool, float]] = {}
-        self.cache_timeout = 300  # 5 Menit
-
-        # Ban list
+        self.cache_timeout = 300  
         self.user_bans = self._load_set("bot/database/user_ban.json")
         self.group_bans = self._load_set("bot/database/group_ban.json")
 
@@ -36,7 +31,6 @@ class CacheManager:
 
     @staticmethod
     def _write_set(path: str, data: set[str]):
-        # Background write agar tidak mem-block bot (Anti Lemot)
         def write_task():
             try:
                 with open(path, "w", encoding="utf-8") as f:
@@ -75,10 +69,10 @@ class CacheManager:
 
         self.anti_duplicate[key] = True
         if len(self.anti_duplicate) > self.max_duplicate:
-            self.anti_duplicate.popitem(last=False)  # Hapus yang paling lama (FIFO)
+            self.anti_duplicate.popitem(last=False) 
         return False
 
-    # --- Temporary Cache (Group & Admin) ---
+    # --- Cache (Group & Admin) ---
     def get_group_info(self, group_id: str) -> Optional[Any]:
         data, saved_time = self.group_cache.get(group_id, (None, 0))
         return data if (time.time() - saved_time) < self.cache_timeout else None
@@ -96,7 +90,7 @@ class CacheManager:
 
 cache_manager = CacheManager()
 
-# Load DB lain jika diperlukan
+
 all_db = {}
 for filename in glob.glob(os.path.join(JSON_DIR, "*.json")):
     try:

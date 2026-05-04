@@ -31,27 +31,19 @@ class MyFunc:
                     if hasattr(chat_jid, "User"):
                         jid_key = chat_jid.User
                         expiration = self._expiration_map.get(jid_key, 0)
-
                         if expiration > 0:
                             auto_context = ContextInfo(expiration=expiration)
                             user_context = kwargs.get("context_info")
-
                             if user_context is None:
-                                # Tidak ada context_info dari user → gunakan auto
                                 kwargs["context_info"] = auto_context
                             else:
-                                # Ada context_info dari user → gabungkan
                                 merged = ContextInfo()
                                 merged.CopyFrom(user_context)
-                                # MergeFrom tidak overwrite field yang sudah di-set,
-                                # jadi expiration hanya ditambah jika belum ada.
                                 merged.MergeFrom(auto_context)
                                 kwargs["context_info"] = merged
             except (AttributeError, TypeError, ValueError):
-                # Abaikan error struktur JID atau protobuf
                 pass
             except Exception:
-                # Jangan hentikan pengiriman hanya karena gagal inject context
                 pass
 
             return await original_method(*args, **kwargs)
@@ -59,7 +51,6 @@ class MyFunc:
         return patched_send
 
     def set_expiration(self, chat_user: str, expiration: int):
-        """Set expiration (dalam detik) untuk chat dengan user tertentu."""
         if expiration < 0:
             expiration = 0
         self._expiration_map[chat_user] = expiration

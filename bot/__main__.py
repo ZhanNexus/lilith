@@ -28,15 +28,9 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(message)s",
     datefmt="%H:%M:%S",
 )
-# Supaya log internal neonize tidak terlalu berisik
 logging.getLogger("neonize").setLevel(logging.WARNING)
 
 client = NewAClient(config.namedb)
-
-# =========================
-# Watchdog & Hot-Reloading
-# =========================
-
 
 class GlobalWatcher(FileSystemEventHandler):
     def __init__(self, reload_plugins_func, loop):
@@ -64,8 +58,7 @@ class GlobalWatcher(FileSystemEventHandler):
 
 
 async def safe_restart():
-    """Fungsi untuk nge-save DB sebelum os.execv membunuh proses"""
-    logging.info("Menyimpan database sebelum restart...")
+    logging.info("Storing database...")
     await store.save_store_to_file()
     logging.info("Restarting proses...")
     os.execv(sys.executable, ["python"] + sys.argv)
@@ -130,12 +123,6 @@ def load_plugins():
         f"⚡ {len(client.plugins)} plugins | {len(client.command_plugins)} commands loaded."
     )
 
-
-# =========================
-# Background Tasks
-# =========================
-
-
 async def save_store_periodically(interval_minutes=5):
     from .config import store_to_file
 
@@ -143,12 +130,11 @@ async def save_store_periodically(interval_minutes=5):
         try:
             await asyncio.sleep(
                 interval_minutes * 60
-            )  # Pindah ke atas agar tidak langsung save saat boot
+            )  
             if store_to_file:
                 await store.save_store_to_file()
                 logging.info("Database synchronized (Auto-Save).")
         except asyncio.CancelledError:
-            # Diabaikan, ini wajar kalau bot mau dimatikan
             break
         except Exception as e:
             logging.error(f"Error sync store: {e}")
@@ -174,56 +160,38 @@ async def on_pair_status(_: NewAClient, message: PairStatusEv):
     logging.info(f"✅ Logged in as: {message.ID.User}")
 
 
-# =========================
-# Main Execution
-# =========================
-
-
 async def start_bot():
     load_plugins()
 
-    # Ambil event loop untuk di-passing ke Watchdog
     loop = asyncio.get_running_loop()
 
     observer = Observer()
     handler_watch = GlobalWatcher(reload_plugins_func=load_plugins, loop=loop)
     observer.schedule(handler_watch, path=str(Path(__file__).parent), recursive=True)
     observer.start()
-
     client.my_func = MyFunc(client)
-
-    # Simpan task di variabel agar bisa dimatikan dengan aman
     auto_save_task = asyncio.create_task(save_store_periodically(5))
 
     try:
         await client.connect()
         await client.idle()
-        # neonize akan memblokir di sini selama bot hidup
     except asyncio.CancelledError:
-        logging.info("Menerima sinyal pembatalan...")
+        logging.info("SIGNAL C received...")
     finally:
-        # ===== GRACEFUL SHUTDOWN (SANGAT PENTING) =====
-        logging.info("Menjalankan Graceful Shutdown...")
-
-        # 1. Matikan task auto-save agar tidak bentrok
         auto_save_task.cancel()
-
-        # 2. Paksa RAM memuntahkan isinya ke Database
-        logging.info("Menyimpan pesan dari Memory ke Database...")
         from .config import store_to_file
-
+        
         if store_to_file:
             await store.save_store_to_file()
-
-        # 3. Matikan Watchdog
+            
         observer.stop()
         observer.join()
 
-        logging.info("Semua data aman. Bot offline.")
+        logging.info("Off....")
 
 
 if __name__ == "__main__":
     try:
         asyncio.run(start_bot())
     except KeyboardInterrupt:
-        logging.info("👋 Bot dimatikan oleh user (Ctrl+C).")
+        logging.info("Bye TwT")
