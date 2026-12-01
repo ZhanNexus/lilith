@@ -1,7 +1,7 @@
 beautifulsoup4
 requests
 termcolor
-git+https://github.com/ZhanNexus/neonize@patch-1
+git+https://github.com/ZhanNexus/neonize@master
 dotenv
 py-yt-search
 aiosqlite
