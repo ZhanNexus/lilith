@@ -7,8 +7,10 @@ async def execute(client, m, **kwargs):
             return await m.reply("*Video tidak bisa dijadikan stiker*")
 
         buffer = (
-            await m.download() if m.is_media
-            else await m.quoted.download() if m.quoted and m.quoted.is_media
+            await m.download()
+            if m.is_media
+            else await m.quoted.download()
+            if m.quoted and m.quoted.is_media
             else None
         )
 
@@ -17,13 +19,13 @@ async def execute(client, m, **kwargs):
 
         await client.send_sticker(m.chat, buffer)
     except Exception as e:
-        await m.reply(f"❌ Error: {str(e)}")
+        await m.reply(f"❌ Error: {e!s}")
 
 
 plugin = {
-    "category":"general",
+    "category": "general",
     "name": "sticker",
     "command": "sticker",
     "alias": ["s", "stiker", "stc"],
-    "exec": execute
+    "exec": execute,
 }

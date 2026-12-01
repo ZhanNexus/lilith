@@ -1,30 +1,29 @@
-import time
 import asyncio
+import importlib.util
 import logging
 import os
 import sys
+import time
 from pathlib import Path
-import importlib.util
-from watchdog.observers import Observer
-from watchdog.events import FileSystemEventHandler
-
-from .lib.msg_store import store
-from . import config
-from .handler import handler
-from .lib.func import MyFunc
 
 from neonize.aioze.client import NewAClient
 from neonize.aioze.events import (
-    CallOfferEv,
     ConnectedEv,
     MessageEv,
     PairStatusEv,
-    ReceiptEv,
 )
 from neonize.utils import log
+from watchdog.events import FileSystemEventHandler
+from watchdog.observers import Observer
+
+from . import config
+from .handler import handler
+from .lib.func import MyFunc
+from .lib.msg_store import store
 
 log.setLevel(logging.NOTSET)
 client = NewAClient(config.namedb)
+
 
 class GlobalWatcher(FileSystemEventHandler):
     def __init__(self, reload_plugins_func, restart_logic_func):
@@ -43,8 +42,9 @@ class GlobalWatcher(FileSystemEventHandler):
                 # Jika file inti (handler, config, lib), restart proses bot (Full Reload)
                 else:
                     print(f"\n⚠️ Core Change: {event.src_path}. Restarting bot...")
-                    os.execv(sys.executable, ['python'] + sys.argv)
+                    os.execv(sys.executable, ["python"] + sys.argv)
                 self.last_reload = now
+
 
 def load_plugins():
     plugins_dir = Path(__file__).parent / "plugins"
@@ -55,11 +55,15 @@ def load_plugins():
     client.plugins, client.command_plugins = [], {}
 
     for plugin_file in plugins_dir.rglob("*.py"):
-        if plugin_file.name.startswith("__"): continue
+        if plugin_file.name.startswith("__"):
+            continue
         try:
             rel_path = plugin_file.relative_to(plugins_dir)
-            module_name = f"bot.plugins.{rel_path.with_suffix('').as_posix().replace('/', '.')}"
-            if module_name in sys.modules: del sys.modules[module_name]
+            module_name = (
+                f"bot.plugins.{rel_path.with_suffix('').as_posix().replace('/', '.')}"
+            )
+            if module_name in sys.modules:
+                del sys.modules[module_name]
 
             spec = importlib.util.spec_from_file_location(module_name, plugin_file)
             module = importlib.util.module_from_spec(spec)
@@ -85,10 +89,13 @@ def load_plugins():
                         client.command_plugins[cmd_key] = cmd_record
                         for alias in plugin_data.get("alias", []):
                             if isinstance(alias, str) and alias.strip():
-                                client.command_plugins[alias.lower().strip()] = cmd_record
+                                client.command_plugins[alias.lower().strip()] = (
+                                    cmd_record
+                                )
         except Exception as e:
             print(f"❌ Error {plugin_file.name}: {e}")
     print(f"⚡ {len(client.plugins)} plugins | {len(client.command_plugins)} commands.")
+
 
 async def save_store_periodically(interval_minutes=5):
     while True:
@@ -99,24 +106,30 @@ async def save_store_periodically(interval_minutes=5):
             print(f"Error save store: {e}")
         await asyncio.sleep(interval_minutes * 60)
 
+
 @client.event(ConnectedEv)
 async def on_connected(_: NewAClient, __: ConnectedEv):
     print("\n⚡ Connected")
+
 
 @client.event(MessageEv)
 async def on_message(client: NewAClient, message: MessageEv):
     await handler(client, message)
 
+
 @client.event(PairStatusEv)
 async def on_pair_status(_: NewAClient, message: PairStatusEv):
     print(f"\n✅ Logged in: {message.ID.User}")
 
+
 async def start_bot():
     load_plugins()
-    
+
     # Monitor seluruh folder 'bot'
     observer = Observer()
-    handler_watch = GlobalWatcher(reload_plugins_func=load_plugins, restart_logic_func=None)
+    handler_watch = GlobalWatcher(
+        reload_plugins_func=load_plugins, restart_logic_func=None
+    )
     observer.schedule(handler_watch, path=str(Path(__file__).parent), recursive=True)
     observer.start()
 
@@ -129,6 +142,7 @@ async def start_bot():
     finally:
         observer.stop()
         observer.join()
+
 
 if __name__ == "__main__":
     try:

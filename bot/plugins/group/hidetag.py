@@ -9,9 +9,12 @@ async def execute(client, m, text, groupMetadata, **kwargs):
             await m.reply("Reply atau kirim teks!")
             return
 
-        await client.send_message(m.chat, texttag, ghost_mentions=target, mentions_are_lids=True)
+        await client.send_message(
+            m.chat, texttag, ghost_mentions=target, mentions_are_lids=True
+        )
     except Exception as e:
-        await m.reply(f"❌ Error: {str(e)}")
+        await m.reply(f"❌ Error: {e!s}")
+
 
 plugin = {
     "name": "Hidetag",
@@ -19,5 +22,5 @@ plugin = {
     "admin": True,
     "alias": ["ht"],
     "category": "group",
-    "exec": execute
+    "exec": execute,
 }

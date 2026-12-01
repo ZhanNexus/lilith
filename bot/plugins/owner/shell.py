@@ -1,5 +1,6 @@
 import asyncio
 
+
 async def execute(client, m, body, is_owner, **kwargs):
     try:
         if body.startswith("&"):
@@ -7,7 +8,7 @@ async def execute(client, m, body, is_owner, **kwargs):
                 return await m.reply("Only owner!")
             command = body[1:].strip()
             process = await asyncio.create_subprocess_shell(
-                f"bash -c {repr(command)}",
+                f"bash -c {command!r}",
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
@@ -17,8 +18,7 @@ async def execute(client, m, body, is_owner, **kwargs):
             if stderr:
                 await m.reply(stderr.decode())
     except Exception as e:
-        await m.reply(f"❌ Error: {str(e)}")
+        await m.reply(f"❌ Error: {e!s}")
 
-plugin = {
-    "exec": execute
-}
+
+plugin = {"exec": execute}

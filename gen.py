@@ -1,6 +1,7 @@
 from neonize.client import NewClient
-import bot.config as config
-from neonize.utils.enum import ClientName ,ClientType
+
+from bot import config
+
 client = NewClient(config.namedb)
 
 number = input("Nomor WA : ")

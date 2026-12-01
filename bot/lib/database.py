@@ -2,16 +2,16 @@
 Database helper
 """
 
+import asyncio
 import glob
 import json
 import os
-import asyncio
-from typing import Dict, Any, Optional
 from collections import deque
+from typing import Any
 
 JSON_DIR = "database"
 
-all_db: Dict[str, Any] = {}
+all_db: dict[str, Any] = {}
 
 for filename in glob.glob(os.path.join(JSON_DIR, "*.json")):
     try:
@@ -31,12 +31,13 @@ own_bot = all_db.get("alt_owner", [])
 
 # =====================================================
 
+
 class CacheManager:
     def __init__(self):
         # In-memory cache
-        self.group_cache: Dict[str, Any] = {}
-        self.user_cache: Dict[str, Any] = {}
-        self.ban_cache: Dict[str, Any] = {}
+        self.group_cache: dict[str, Any] = {}
+        self.user_cache: dict[str, Any] = {}
+        self.ban_cache: dict[str, Any] = {}
 
         self.user_ban_cache: set[str] = set()
         self.group_ban_cache: set[str] = set()
@@ -44,7 +45,7 @@ class CacheManager:
         self.anti_duplicate = deque(maxlen=10_000)
 
         self.group_cache_timeout = 300
-        self.admin_cache: Dict[str, tuple[bool, int]] = {}
+        self.admin_cache: dict[str, tuple[bool, int]] = {}
         self.admin_cache_timeout = 300
 
         self._load_to_cache()
@@ -118,8 +119,8 @@ class CacheManager:
     # ---------------- group cache ----------------
 
     def get_group_info_cached(
-        self, group_id: str, timestamp: Optional[int] = None
-    ) -> Optional[Dict[str, Any]]:
+        self, group_id: str, timestamp: int | None = None
+    ) -> dict[str, Any] | None:
         if group_id not in self.group_cache:
             return None
 
@@ -137,7 +138,7 @@ class CacheManager:
 
     # ---------------- admin cache ----------------
 
-    def get_admin_status_cached(self, group_id: str, user_id: str) -> Optional[bool]:
+    def get_admin_status_cached(self, group_id: str, user_id: str) -> bool | None:
         key = f"{group_id}:{user_id}"
         if key not in self.admin_cache:
             return None
@@ -153,5 +154,6 @@ class CacheManager:
     def set_admin_status_cached(self, group_id: str, user_id: str, is_admin: bool):
         now = int(asyncio.get_running_loop().time())
         self.admin_cache[f"{group_id}:{user_id}"] = (is_admin, now)
-       
+
+
 cache_manager = CacheManager()

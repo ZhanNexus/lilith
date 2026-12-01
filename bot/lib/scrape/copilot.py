@@ -10,7 +10,7 @@ def create_conversation_id():
     return response["id"]
 
 
-def send_copilot_request(text, model : str = "chat"):
+def send_copilot_request(text, model: str = "chat"):
     url = "wss://copilot.microsoft.com/c/api/chat?api-version=2&features=-,ncedge,edgepagecontext&setflight=-,ncedge,edgepagecontext&ncedge=1"
 
     conversationID = create_conversation_id()
@@ -21,7 +21,7 @@ def send_copilot_request(text, model : str = "chat"):
             {"type": "text", "text": text}  # "Halo! Aku chika, bisa kenalan denganmu??"
         ],
         "conversationId": conversationID,
-        "mode":model
+        "mode": model,
     }
 
     # Global state
@@ -86,5 +86,6 @@ def send_copilot_request(text, model : str = "chat"):
     done_event.wait()
 
     return json.dumps(full_response, indent=2, ensure_ascii=False)
+
 
 print(send_copilot_request("Hai copilot"))

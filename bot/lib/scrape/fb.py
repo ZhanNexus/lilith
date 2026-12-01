@@ -32,4 +32,3 @@ def fb_download(url):
         return download_link
     else:
         raise Exception("Video download link not found")
-

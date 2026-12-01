@@ -1,5 +1,7 @@
-import requests
 import urllib.parse
+
+import requests
+
 
 async def execute(client, m, text, **kwargs):
     if not text:
@@ -34,10 +36,11 @@ async def execute(client, m, text, **kwargs):
         await m.reply(f"*Terjadi error:* `{e}`")
         await m.react("❌")
 
-plugin={
-    "name":"tiktok download",
-    "command":"tiktok",
-    "alias":["tt","tikdl"],
-    "category":"Downloader",
-    "exec":execute
+
+plugin = {
+    "name": "tiktok download",
+    "command": "tiktok",
+    "alias": ["tt", "tikdl"],
+    "category": "Downloader",
+    "exec": execute,
 }

@@ -1,10 +1,13 @@
 import time
 
+
 class Uptime:
     start = time.time()
+
     @classmethod
     def seconds(cls):
         return time.time() - cls.start
+
     @classmethod
     def human(cls):
         s = int(cls.seconds())

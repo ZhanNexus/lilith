@@ -1,5 +1,7 @@
+from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import ContextInfo
+
 from bot import Uptime
-from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import ContextInfo 
+
 
 async def execute(client, m, prefix, **kwargs):
     try:
@@ -36,7 +38,7 @@ async def execute(client, m, prefix, **kwargs):
                 cat_title = target_cat.replace("_", " ")
 
                 menu += f"✦ *{cat_title}* ✦\n"
-                menu += f"_(⁠≧⁠▽⁠≦⁠) Ini dia isinya:_\n\n"
+                menu += "_(⁠≧⁠▽⁠≦⁠) Ini dia isinya:_\n\n"
 
                 for cmd in sorted(categorized[target_cat], key=lambda x: x["command"]):
                     menu += f"  ∘ `{prefix}{cmd['command']}` — {cmd['name']}\n"
@@ -48,35 +50,40 @@ async def execute(client, m, prefix, **kwargs):
                 menu += f"Coba cek lagi pakai `{prefix}menu`"
 
         else:
-            menu += f"Hai! Mau butuh apa? (⁠≧⁠▽⁠≦⁠)\n"
-            menu += f"━━━━━━━━━━━━━━━━\n"
-            menu += f"*DAFTAR KATEGORI MENU*\n\n"
+            menu += "Hai! Mau butuh apa? (⁠≧⁠▽⁠≦⁠)\n"
+            menu += "━━━━━━━━━━━━━━━━\n"
+            menu += "*DAFTAR KATEGORI MENU*\n\n"
 
             for cat in sorted(categorized):
                 pretty_cat = cat.lower()
                 menu += f"  › `{prefix}menu {pretty_cat}`\n"
 
-            menu += f"\n━━━━━━━━━━━━━━━━\n"
-            menu += f" _Ketik salah satu command di atas ya!_"
-        with open("bot/files/lilith.jpg","rb") as foto:
+            menu += "\n━━━━━━━━━━━━━━━━\n"
+            menu += " _Ketik salah satu command di atas ya!_"
+        with open("bot/files/lilith.jpg", "rb") as foto:
             lilith = foto.read()
-        await client.send_message(m.chat, menu,context_info=ContextInfo(
-            externalAdReply={
-                "title":"Halo kak!",
-                "body":"Uptime : " + Uptime.human(),
-                "thumbnail":lilith,
-                "mediaType":1,
-                "renderLargerThumbnail":True
-            }
-        ))
-        #await client.send_image(m.chat, "files/lilith.jpg", caption=menu)
+        await client.send_message(
+            m.chat,
+            menu,
+            context_info=ContextInfo(
+                externalAdReply={
+                    "title": "Halo kak!",
+                    "body": "Uptime : " + Uptime.human(),
+                    "thumbnail": lilith,
+                    "mediaType": 1,
+                    "renderLargerThumbnail": True,
+                }
+            ),
+        )
+        # await client.send_image(m.chat, "files/lilith.jpg", caption=menu)
     except Exception as e:
-        await m.reply(f"❌ Error: {str(e)}")
+        await m.reply(f"❌ Error: {e!s}")
+
 
 plugin = {
     "command": "help",
     "name": "Bantuan",
     "category": "general",
     "alias": ["menu", "cmd"],
-    "exec": execute
+    "exec": execute,
 }

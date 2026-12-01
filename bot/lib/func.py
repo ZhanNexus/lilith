@@ -1,4 +1,5 @@
 import inspect
+
 from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import ContextInfo
 
 
@@ -11,7 +12,13 @@ class MyFunc:
 
     def _patch_send_methods(self):
         for attr_name in dir(self.client):
-            if attr_name.startswith('send_') and not attr_name.startswith('_') and attr_name.endswith(("video","image","sticker","message","audio")):
+            if (
+                attr_name.startswith("send_")
+                and not attr_name.startswith("_")
+                and attr_name.endswith(
+                    ("video", "image", "sticker", "message", "audio")
+                )
+            ):
                 original_method = getattr(self.client, attr_name)
                 if inspect.iscoroutinefunction(original_method):
                     patched_method = self._create_patched_method(original_method)
@@ -22,7 +29,7 @@ class MyFunc:
             try:
                 if args:
                     chat_jid = args[0]
-                    if hasattr(chat_jid, 'User'):
+                    if hasattr(chat_jid, "User"):
                         jid_key = chat_jid.User
                         expiration = self._expiration_map.get(jid_key, 0)
 
@@ -47,8 +54,7 @@ class MyFunc:
         return patched_send
 
     def set_expiration(self, chat_user: str, expiration: int):
-        if expiration < 0:
-            expiration = 0
+        expiration = max(expiration, 0)
         self._expiration_map[chat_user] = expiration
 
     def get_expiration(self, chat_user: str) -> int:

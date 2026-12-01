@@ -1,18 +1,21 @@
-from neonize.aioze.client import NewAClient 
-from bot.lib.serialize import Mess 
-from bot.lib.msg_store import store 
-import sys
 import io
-import traceback
 import os
-from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
+import sys
+import traceback
 from typing import Any
 
-async def aexec(code: str, client: NewAClient, m: Mess,store:store) -> Any:
+from neonize.aioze.client import NewAClient
+from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
+
+from bot.lib.msg_store import store
+from bot.lib.serialize import Mess
+
+
+async def aexec(code: str, client: NewAClient, m: Mess, store: store) -> Any:
     local_namespace = {}
     func_code = f"""
 async def __eval_exec(client, m, store):
-{chr(10).join(f'    {line}' for line in code.splitlines())}
+{chr(10).join(f"    {line}" for line in code.splitlines())}
 """
 
     try:
@@ -26,10 +29,10 @@ async def __eval_exec(client, m, store):
     if not eval_func:
         raise RuntimeError("Failed to compile code into a function.")
 
-    return await eval_func(client, m,store)
+    return await eval_func(client, m, store)
 
 
-async def eval_message(m: Mess, cmd: str, client: NewAClient,store:store):
+async def eval_message(m: Mess, cmd: str, client: NewAClient, store: store):
     status_msg_info = None
     temp_file_name = "neonize_eval_output.txt"
 
@@ -52,8 +55,8 @@ async def eval_message(m: Mess, cmd: str, client: NewAClient,store:store):
         execution_result = None
 
         try:
-            execution_result = await aexec(cmd, client, m,store)
-        except Exception as e:
+            execution_result = await aexec(cmd, client, m, store)
+        except Exception:
             exception_data = traceback.format_exc()
 
         stdout_data = redirected_output.getvalue()
@@ -126,7 +129,7 @@ async def eval_message(m: Mess, cmd: str, client: NewAClient,store:store):
                 os.remove(temp_file_name)
             except:
                 pass
-        error_msg = f"💥 *Eval Error (Outer):*\n```python\n{str(outer_error)}\n```\n```traceback\n{error_trace[-1000:]}\n```"
+        error_msg = f"💥 *Eval Error (Outer):*\n```python\n{outer_error!s}\n```\n```traceback\n{error_trace[-1000:]}\n```"
         try:
             if status_msg_info:
                 await client.edit_message(
@@ -136,26 +139,28 @@ async def eval_message(m: Mess, cmd: str, client: NewAClient,store:store):
                 await client.send_message(m.chat, error_msg)
         except:
             pass
-          
-async def execute(client,m,is_owner,text,body,store,**kwargs):
+
+
+async def execute(client, m, is_owner, text, body, store, **kwargs):
     if body.startswith("×>"):
         if not is_owner:
             await client.send_message(m.chat, "❌ Only owner can use eval!")
             return
         cmd = body[2:].strip()
         if not cmd:
-            await client.send_message(m.chat, "❌ Please provide code to evaluate. Usage: `=> print('Hello')`")
+            await client.send_message(
+                m.chat, "❌ Please provide code to evaluate. Usage: `=> print('Hello')`"
+            )
             return
         try:
-            await eval_message(m, cmd, client,store)
+            await eval_message(m, cmd, client, store)
         except Exception as e:
             error_trace = traceback.format_exc()
             print(f"[Eval Handler Error] {e}\n{error_trace}")
             await client.send_message(
                 m.chat,
-                f"💥 *Error in eval handler setup:*\n```python\n{str(e)}\n```\n```traceback\n{error_trace[-500:]}\n```",
+                f"💥 *Error in eval handler setup:*\n```python\n{e!s}\n```\n```traceback\n{error_trace[-500:]}\n```",
             )
 
-plugin = {
-    "exec":execute
-}
+
+plugin = {"exec": execute}

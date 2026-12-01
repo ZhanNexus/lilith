@@ -1,10 +1,11 @@
-from bot.handler import update_user_ban, is_user_banned
-import json
+from bot.handler import is_user_banned, update_user_ban
+
 
 async def execx(client, m, text, command, **kwargs):
     try:
-        target = (m.mentioned_jid[0] if m.mentioned_jid else None) or \
-                 (m.quoted.sender if m.quoted else None)
+        target = (m.mentioned_jid[0] if m.mentioned_jid else None) or (
+            m.quoted.sender if m.quoted else None
+        )
 
         if not target:
             return await m.reply("*Tag/reply user yang mau dibanned!*")
@@ -19,22 +20,23 @@ async def execx(client, m, text, command, **kwargs):
                 if is_user_banned(pn.User):
                     return await m.reply("*User sudah di-banned sebelumnya!*")
                 update_user_ban(pn.User, "add")
-                await m.reply(f"*Sukses ban user*")
+                await m.reply("*Sukses ban user*")
             case "unban":
                 if not is_user_banned(pn.User):
                     return await m.reply("*User tidak ada dalam daftar ban!*")
                 update_user_ban(pn.User, "remove")
-                await m.reply(f"*Sukses unban user*")
+                await m.reply("*Sukses unban user*")
             case _:
                 return await m.reply("*Opsi invalid! Hanya boleh `ban`/`unban`*")
 
     except Exception as e:
-        await m.reply(f"❌ Error: {str(e)}")
+        await m.reply(f"❌ Error: {e!s}")
+
 
 plugin = {
     "name": "User management",
     "command": "user",
-    "category":"owner",
+    "category": "owner",
     "owner": True,
-    "exec": execx
+    "exec": execx,
 }

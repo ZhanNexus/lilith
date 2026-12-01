@@ -1,7 +1,7 @@
-from bot.handler import update_group_ban, is_group_banned
-import json
+from bot.handler import is_group_banned, update_group_ban
 
-async def execx(client ,m ,text, **kwargs):
+
+async def execx(client, m, text, **kwargs):
     try:
         if not text:
             return await m.reply("*Mau ngapain?*")
@@ -23,12 +23,13 @@ async def execx(client ,m ,text, **kwargs):
         else:
             return await m.reply("*Opsi invalid*!!")
     except Exception as e:
-        await m.reply(f"❌ Error: {str(e)}")
+        await m.reply(f"❌ Error: {e!s}")
 
-plugin={
-    "name":"Mute group",
-    "command":"mute",
-    "category":"owner",
-    "exec":execx,
-    "owner":True
+
+plugin = {
+    "name": "Mute group",
+    "command": "mute",
+    "category": "owner",
+    "exec": execx,
+    "owner": True,
 }

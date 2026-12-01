@@ -1,6 +1,12 @@
 import random
+
+from bot.lib.message import (  # adjust to your project's path
+    ButtonMessage,
+    CarouselMessage,
+)
+
 from bot.lib.scrape import pins
-from bot.lib.message import ButtonMessage, CarouselMessage  # adjust to your project's path
+
 
 async def execx(client, m, text, **kwargs):
     try:
@@ -15,10 +21,9 @@ async def execx(client, m, text, **kwargs):
         random.shuffle(search_pins)
         await m.react("🔎")
 
-        valid = [
-            d for d in search_pins
-            if d["image"].endswith(("jpg", "png", "jpeg"))
-        ][:10]
+        valid = [d for d in search_pins if d["image"].endswith(("jpg", "png", "jpeg"))][
+            :10
+        ]
 
         await m.react("⏳")
 
@@ -40,12 +45,13 @@ async def execx(client, m, text, **kwargs):
         await m.react("✅")
 
     except Exception as e:
-        await m.reply(f"❌ Error: {str(e)}")
+        await m.reply(f"❌ Error: {e!s}")
+
 
 plugin = {
     "name": "Pinterest Search",
     "category": "search",
     "command": "pinterest",
     "alias": ["pins", "pin-search", "pinterest-search", "pin-s"],
-    "exec": execx
+    "exec": execx,
 }
