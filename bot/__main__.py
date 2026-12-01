@@ -146,6 +146,6 @@ async def start_bot():
 
 if __name__ == "__main__":
     try:
-        client.loop.run_until_complete(start_bot())
+        asyncio.run(start_bot())
     except KeyboardInterrupt:
         print("\n👋 Shutdown")
