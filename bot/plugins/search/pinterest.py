@@ -1,6 +1,6 @@
 import random
 
-from bot.lib.message import (  # adjust to your project's path
+from neonize.ext.interactive_message import (  # adjust to your project's path
     ButtonMessage,
     CarouselMessage,
 )
