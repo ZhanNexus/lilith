@@ -7,4 +7,3 @@ py-yt-search
 aiosqlite
 sqlalchemy
 watchdog
-ollama

@@ -1,5 +1,6 @@
 import random
 from bot.lib.scrape import pins
+from bot.lib.message import ButtonMessage, CarouselMessage  # adjust to your project's path
 
 async def execx(client, m, text, **kwargs):
     try:
@@ -7,45 +8,37 @@ async def execx(client, m, text, **kwargs):
             return await m.reply("*Mau nyari foto apa?*")
 
         search_pins = await pins(text, limit=20)
-        
+
         if not search_pins:
             return await m.reply("❌ Foto tidak ditemukan.")
 
         random.shuffle(search_pins)
-        
         await m.react("🔎")
-        container = []
 
-        for data in search_pins:
-            if len(container) >= 10:
-                break
-                
-            if not data["image"].endswith(("jpg", "png", "jpeg")):
-                continue
-                
-            payload = {
-                "image_url": data["image"],
-                "body": {
-                    "text": f"*Upload by*: {data['upload_by']}"
-                },
-                "buttons": [
-                    {
-                        "name": "cta_url",
-                        "buttonParamsJSON": str(
-                            {
-                                "display_text": "Source",
-                                "url": data["source"]
-                            }
-                        )
-                    }
-                ]
-            }
-            container.append(payload)
+        valid = [
+            d for d in search_pins
+            if d["image"].endswith(("jpg", "png", "jpeg"))
+        ][:10]
 
         await m.react("⏳")
-        await client.send_carousel(m.chat, container, body="Ini kak")
+
+        carousel = CarouselMessage().set_body("Ini kak")
+
+        for data in valid:
+            card = (
+                ButtonMessage()
+                .set_title("Pinterest")
+                .set_body(f"*Upload by*: {data['upload_by']}")
+                .set_footer("Pinterest")
+                .set_image(data["image"])
+                .add_url("Source", data["source"])
+            )
+            carousel.add_card(await card.to_acard(client))
+
+        msg = await carousel.prepare_asend(client)
+        await client.send_message(m.chat, msg)
         await m.react("✅")
-        
+
     except Exception as e:
         await m.reply(f"❌ Error: {str(e)}")
 

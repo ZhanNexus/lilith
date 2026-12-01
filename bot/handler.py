@@ -23,10 +23,6 @@ _OWN_BOT_CACHE = None
 _OWNER_CACHE = set(config.owner) if hasattr(config, 'owner') else set()
 
 def _load_ban_caches():
-    """
-    Synchronizes local memory with database state.
-    Utilizes O(1) Set lookup for ban validation performance.
-    """
     global _USER_BAN_CACHE, _GROUP_BAN_CACHE, _OWN_BOT_CACHE
     
     if _USER_BAN_CACHE is None:
@@ -45,24 +41,18 @@ def _load_ban_caches():
             _OWN_BOT_CACHE = set()
 
 def is_user_banned(user_id: str) -> bool:
-    """Interface for external plugins to verify user privilege status."""
     global _USER_BAN_CACHE
     if _USER_BAN_CACHE is None:
         _load_ban_caches()
     return user_id in _USER_BAN_CACHE
 
 def is_group_banned(group_id: str) -> bool:
-    """Interface for external plugins to verify group-level restrictions."""
     global _GROUP_BAN_CACHE
     if _GROUP_BAN_CACHE is None:
         _load_ban_caches()
     return group_id in _GROUP_BAN_CACHE
 
 async def get_group_info_cached(client, chat_jid, timeout=300):
-    """
-    Adaptive caching mechanism for Group Metadata.
-    Reduces RPC overhead by serving valid TTL-based local state.
-    """
     group_id = chat_jid.User
     cached_info = cache_manager.get_group_info_cached(group_id)
     
@@ -78,10 +68,6 @@ async def get_group_info_cached(client, chat_jid, timeout=300):
         return None
 
 async def check_admin_status_cached(client, group_info, sender, timeout=300):
-    """
-    Verifies administrative privileges with Cross-Reference (JID/LID).
-    Optimized for massive groups using Set Intersection.
-    """
     if not group_info:
         return False
 
@@ -110,11 +96,9 @@ async def check_admin_status_cached(client, group_info, sender, timeout=300):
     return is_admin
 
 def is_message_duplicate(chat_id, sender_id, msg_id):
-    """Prevents double-processing of events during network re-sync."""
     return cache_manager.is_duplicate_message(chat_id, sender_id, msg_id)
 
 def update_user_ban(user_id: str, action: str = "add"):
-    """Atomic update for User Ban Set and Database Persistance."""
     global _USER_BAN_CACHE
     
     if action == "add":
@@ -127,7 +111,6 @@ def update_user_ban(user_id: str, action: str = "add"):
             _USER_BAN_CACHE.discard(user_id)
 
 def update_group_ban(group_id: str, action: str = "add"):
-    """Atomic update for Group Ban Set and Database Persistance."""
     global _GROUP_BAN_CACHE
     
     if action == "add":
@@ -140,10 +123,6 @@ def update_group_ban(group_id: str, action: str = "add"):
             _GROUP_BAN_CACHE.discard(group_id)
 
 def _extract_command_parts(budy: str, prefix_list: List[str]):
-    """
-    High-performance string tokenizer for command parsing.
-    Bypasses heavy regex in favor of direct string indexing.
-    """
     if not budy:
         return False, "", "", ""
     
@@ -161,10 +140,6 @@ def _extract_command_parts(budy: str, prefix_list: List[str]):
     return False, "", "", ""
 
 async def handler(client, message):
-    """
-    Main Execution Pipeline.
-    Orchestrates validation, serialization, and plugin dispatching.
-    """
     try:
         if _USER_BAN_CACHE is None:
             _load_ban_caches()
@@ -231,7 +206,6 @@ async def handler(client, message):
                         user_bot = await client.get_me()
                         isBotAdmin = await check_admin_status_cached(client, groupMetadata, user_bot.LID)
 
-        # Primary Router: Command Mapping
         if is_cmd and command_name in client.command_plugins:
             cmd_info = client.command_plugins[command_name]
             
