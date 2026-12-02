@@ -1,16 +1,21 @@
 from py_yt import Search
 
-from bot.lib.scrape import YTDL
+from bot.lib import texts
+
+try:
+    from bot.lib.scrape import YTDL
+except ImportError:
+    YTDL = None
 
 
 async def execx(client, m, text, command, **kwargs):
     try:
         if not text:
-            return await m.reply("*Mau nyari apa?")
+            return await m.reply(texts.need("a song title to search~"))
         yts = Search(text, limit=1)
         results = await yts.next()
         if not results["result"]:
-            await m.reply("❌ Video tidak ditemukan!")
+            await m.reply(f"Couldn't find that video~ {texts.SAD}")
             await m.react("❌")
             return
         result = results["result"][0]
@@ -19,39 +24,44 @@ async def execx(client, m, text, command, **kwargs):
         channel = result.get("channel", {}).get("name", "Unknown")
         duration = result.get("duration", "Unknown")
         views = result.get("viewCount", {}).get("short", "Unknown")
-        thumbnail = result.get("thumbnails", {})[0].get("url").split("&rs")[0]
+        thumbs = result.get("thumbnails") or []
+        thumbnail = thumbs[0].get("url", "").split("&rs")[0] if thumbs else ""
+
         await m.react("⏳")
-        info_text = f"🎵 *Judul:* {title}\n"
+        info_text = f"🎵 *Title:* {title}\n"
         info_text += f"📺 *Channel:* {channel}\n"
         if duration != "Unknown":
-            info_text += f"⏱️ *Durasi:* {duration}\n"
+            info_text += f"⏱️ *Duration:* {duration}\n"
         if views != "Unknown":
             info_text += f"👁️ *Views:* {views}\n"
         info_text += f"🔗 *Link:* {url}"
 
-        await client.send_image(m.chat, thumbnail, caption=info_text, quoted=m.message)
+        if thumbnail:
+            await client.send_image(
+                m.chat, thumbnail, caption=info_text, quoted=m.message
+            )
+        else:
+            await m.reply(info_text)
 
-        # async with httpx.AsyncClient(
-        # headers={"X-Api-Key": config.apikeys["nauval"]},
-        # timeout=60
-        # ) as session:
-        # resp = await session.get(
-        # "https://ytdlpyton.nvlgroup.my.id/download/audio",
-        # params={"url": url, "mode": "url", "bitrate": "128k"},
-        # follow_redirects=True
-        # )
-        # resp.raise_for_status()
-        # response = resp.json()
+        if YTDL is None:
+            await m.reply(
+                f"Sorry~ audio download isn't available right now {texts.SAD}"
+            )
+            await m.react("❌")
+            return
+
         yt = YTDL()
         audio_url = await yt.download(url, "128k")
-        # audio_url = response.get("download_url")
-        await client.send_audio(m.chat, audio_url.get("downloadUrl"), quoted=m.message)
+        await client.send_audio(
+            m.chat, audio_url.get("downloadUrl"), quoted=m.message
+        )
+        await m.react("✅")
     except Exception as e:
-        await m.reply(f"❌ Error: {e!s}")
+        await m.reply(texts.err(e))
 
 
 plugin = {
-    "name": "play youtube",
+    "name": "Play YouTube",
     "command": "play",
     "exec": execx,
     "category": "downloader",

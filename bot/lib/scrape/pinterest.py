@@ -27,7 +27,7 @@ def is_pin(url: str) -> bool:
 
 async def get_cookies() -> str | None:
     try:
-        # Pakai httpx.AsyncClient biar cookie otomatis ter-manage
+        # Use httpx.AsyncClient so cookies are managed automatically
         async with httpx.AsyncClient(follow_redirects=True) as client:
             response = await client.get("https://www.pinterest.com/csrf_error/")
             cookies = response.cookies

@@ -1,20 +1,29 @@
+import asyncio
 import urllib.parse
 
 import requests
 
+from bot.lib import texts
+
+
+def _fetch_tiktok(url: str) -> dict:
+    resp = requests.get(
+        f"https://tikwm.com/api/?url={urllib.parse.quote(url)}",
+        timeout=30,
+    )
+    resp.raise_for_status()
+    return resp.json()
+
 
 async def execute(client, m, text, **kwargs):
     if not text:
-        return await m.reply("*Link tiktoknya?*")
+        return await m.reply(f"Where's the TikTok link? {texts.THINK}")
 
     await m.react("⏳")
 
     try:
-        res = requests.get(
-            f"https://tikwm.com/api/?url={urllib.parse.quote(text)}"
-        ).json()
-
-        response = res["data"]
+        res = await asyncio.to_thread(_fetch_tiktok, text)
+        response = res.get("data") or {}
 
         if response.get("images"):
             if len(response["images"]) == 1:
@@ -23,22 +32,22 @@ async def execute(client, m, text, **kwargs):
                 await client.send_album(m.chat, response["images"])
             await m.react("✅")
 
-        # Jika konten berupa video
+        # If content is a video
         elif response.get("play"):
             await client.send_video(m.chat, response["play"])
             await m.react("✅")
 
         else:
-            await m.reply("*Konten tidak ditemukan!*")
+            await m.reply(f"Couldn't find anything~ {texts.SAD}")
             await m.react("❌")
 
     except Exception as e:
-        await m.reply(f"*Terjadi error:* `{e}`")
+        await m.reply(texts.err(e))
         await m.react("❌")
 
 
 plugin = {
-    "name": "tiktok download",
+    "name": "TikTok Download",
     "command": "tiktok",
     "alias": ["tt", "tikdl"],
     "category": "Downloader",

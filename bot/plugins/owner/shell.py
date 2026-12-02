@@ -1,11 +1,15 @@
 import asyncio
 
+from bot.lib import texts
+
 
 async def execute(client, m, body, is_owner, **kwargs):
     try:
         if body.startswith("&"):
             if not is_owner:
-                return await m.reply("Only owner!")
+                return await m.reply(
+                    f"Ehehe~ only my owner-sama can run shell commands! {texts.ANGRY}"
+                )
             command = body[1:].strip()
             process = await asyncio.create_subprocess_shell(
                 f"bash -c {command!r}",
@@ -18,7 +22,7 @@ async def execute(client, m, body, is_owner, **kwargs):
             if stderr:
                 await m.reply(stderr.decode())
     except Exception as e:
-        await m.reply(f"❌ Error: {e!s}")
+        await m.reply(texts.err(e))
 
 
 plugin = {"exec": execute}

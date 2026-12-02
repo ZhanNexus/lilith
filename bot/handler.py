@@ -13,6 +13,7 @@ from datetime import datetime
 from termcolor import colored
 
 from . import config
+from .lib import texts
 from .lib.database import cache_manager
 from .lib.msg_store import save_message_to_store, store
 from .lib.serialize import Mess
@@ -20,6 +21,7 @@ from .lib.serialize import Mess
 _USER_BAN_CACHE = None
 _GROUP_BAN_CACHE = None
 _OWN_BOT_CACHE = None
+_BOT_LID = None
 _OWNER_CACHE = set(config.owner) if hasattr(config, "owner") else set()
 
 _PN_CACHE_MAX = 2048
@@ -47,6 +49,15 @@ async def drain_background_tasks(timeout: float = 5.0):
         for task in pending:
             task.cancel()
         await asyncio.gather(*pending, return_exceptions=True)
+
+
+async def _get_bot_lid(client):
+    global _BOT_LID
+    if _BOT_LID is None:
+        user_bot = await client.get_me()
+        if user_bot and hasattr(user_bot, "LID"):
+            _BOT_LID = user_bot.LID
+    return _BOT_LID
 
 
 async def _resolve_pn(client, jid) -> str | None:
@@ -265,7 +276,9 @@ async def handler(client, message):
 
         if cmd_info:
             if cmd_info.get("owner", False) and not is_owner:
-                await m.reply("❌ Kamu bukan owner!")
+                await m.reply(
+                    f"Ehehe~ this command is only for my owner-sama! {texts.ANGRY}"
+                )
                 return
 
             if is_group:
@@ -274,33 +287,44 @@ async def handler(client, message):
                     is_admin = await check_admin_status_cached(
                         client, groupMetadata, m.sender
                     )
-                    user_bot = await client.get_me()
-                    isBotAdmin = await check_admin_status_cached(
-                        client, groupMetadata, user_bot.LID
-                    )
+                    bot_lid = await _get_bot_lid(client)
+                    if bot_lid:
+                        isBotAdmin = await check_admin_status_cached(
+                            client, groupMetadata, bot_lid
+                        )
 
             if cmd_info.get("admin", False) and not (is_owner or is_admin):
-                await m.reply("❌ Perlu jadi admin grup!")
+                await m.reply(f"Only group admins can do this~ {texts.SAD}")
                 return
 
             if cmd_info.get("botAdmin", False) and not isBotAdmin:
-                await m.reply("❌ Bot harus jadi admin dulu!")
+                await m.reply(
+                    f"Please make me an admin first, pretty please~ {texts.SHY}"
+                )
                 return
 
-            await cmd_info["exec"](
-                client=client,
-                m=m,
-                text=text,
-                is_owner=is_owner,
-                is_admin=is_admin,
-                is_bot_admin=isBotAdmin,
-                is_group=is_group,
-                groupMetadata=groupMetadata,
-                prefix=matched_prefix,
-                command=command_name,
-                body=budy,
-                store=store,
-            )
+            try:
+                await cmd_info["exec"](
+                    client=client,
+                    m=m,
+                    text=text,
+                    is_owner=is_owner,
+                    is_admin=is_admin,
+                    is_bot_admin=isBotAdmin,
+                    is_group=is_group,
+                    groupMetadata=groupMetadata,
+                    prefix=matched_prefix,
+                    command=command_name,
+                    body=budy,
+                    store=store,
+                )
+            except Exception as e:
+                print(f"❌ Command plugin error ({command_name}): {e}")
+                traceback.print_exc()
+                try:
+                    await m.reply(texts.err(e))
+                except Exception:
+                    pass
 
             _log_plugin(
                 cmd_info.get("name", "unknown"),
@@ -311,16 +335,24 @@ async def handler(client, message):
             )
             return
 
-        needs_admin = any(
-            plugin.get("config", {}).get("admin")
-            for plugin in plugins
-            if "command" not in plugin.get("config", {})
-        )
-        needs_bot_admin = any(
-            plugin.get("config", {}).get("botAdmin")
-            for plugin in plugins
-            if "command" not in plugin.get("config", {})
-        )
+        logic_plugins = getattr(client, "logic_plugins", None)
+        if logic_plugins is None:
+            logic_plugins = [
+                plugin
+                for plugin in plugins
+                if "command" not in plugin.get("config", {})
+            ]
+            needs_admin = any(
+                plugin.get("config", {}).get("admin")
+                for plugin in logic_plugins
+            )
+            needs_bot_admin = any(
+                plugin.get("config", {}).get("botAdmin")
+                for plugin in logic_plugins
+            )
+        else:
+            needs_admin = getattr(client, "logic_needs_admin", False)
+            needs_bot_admin = getattr(client, "logic_needs_bot_admin", False)
 
         if is_group and (needs_admin or needs_bot_admin):
             groupMetadata = await get_group_info_cached(client, m.chat)
@@ -329,16 +361,13 @@ async def handler(client, message):
                     client, groupMetadata, m.sender
                 )
             if needs_bot_admin and groupMetadata:
-                user_bot = await client.get_me()
-                isBotAdmin = await check_admin_status_cached(
-                    client, groupMetadata, user_bot.LID
-                )
+                bot_lid = await _get_bot_lid(client)
+                if bot_lid:
+                    isBotAdmin = await check_admin_status_cached(
+                        client, groupMetadata, bot_lid
+                    )
 
-        for plugin in plugins:
-            config_data = plugin.get("config", {})
-            if "command" in config_data:
-                continue
-
+        for plugin in logic_plugins:
             try:
                 handled = await plugin["exec"](
                     client=client,

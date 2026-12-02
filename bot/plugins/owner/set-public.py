@@ -1,15 +1,26 @@
 from bot import config
+from bot.lib import texts
 
 
 async def execute(client, m, text, prefix, command, **kwargs):
     try:
         if not text:
-            return await m.reply(f"""Help : *{prefix}{command}* public/self""")
-        cmd = text.lower()
-        config.public = False if cmd == "self" else True if cmd == "public" else None
-        await m.reply(f"*Sukses {cmd} bot!*")
+            return await m.reply(
+                f"Usage: *{prefix}{command}* `public` or `self`~ {texts.THINK}"
+            )
+        cmd = text.lower().strip()
+        if cmd == "self":
+            config.public = False
+            await m.reply(f"Bot is now in *self* mode~ {texts.OK}")
+        elif cmd == "public":
+            config.public = True
+            await m.reply(f"Bot is now in *public* mode~ {texts.HAPPY}")
+        else:
+            await m.reply(
+                f"Invalid option~ please choose `public` or `self` {texts.THINK}"
+            )
     except Exception as e:
-        await m.reply(f"❌ Error: {e!s}")
+        await m.reply(texts.err(e))
 
 
 plugin = {

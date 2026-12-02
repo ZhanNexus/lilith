@@ -1,9 +1,13 @@
 import asyncio
 
+from bot.lib import texts
+
 
 async def execute(client, m, store, **kwargs):
     if not m.quoted:
-        return await m.reply("Reply image on album to stickerize! ( Minimum image 2 )")
+        return await m.reply(
+            f"Please reply to an album image to stickerize~ (at least 2 images) {texts.THINK}"
+        )
     album_id = await m.quoted.album_id()
     mess = store.get_messages_by_album_id(chat_id=m.chat.User, album_id=album_id)
     media = [client.download_any(msgs.proto.Message) for msgs in mess]
@@ -13,4 +17,4 @@ async def execute(client, m, store, **kwargs):
     )
 
 
-plugin = {"name": "stickerize album", "command": "stickerize", "exec": execute}
+plugin = {"name": "Stickerize Album", "command": "stickerize", "exec": execute}

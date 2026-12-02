@@ -1,6 +1,24 @@
+from pathlib import Path
+
 from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import ContextInfo
 
 from bot import Uptime
+from bot.lib import texts
+
+_THUMBNAIL_PATH = Path("bot/files/lilith.jpg")
+_THUMBNAIL: bytes | None = None
+_THUMBNAIL_LOADED = False
+
+
+def _get_thumbnail() -> bytes | None:
+    global _THUMBNAIL, _THUMBNAIL_LOADED
+    if not _THUMBNAIL_LOADED:
+        _THUMBNAIL_LOADED = True
+        try:
+            _THUMBNAIL = _THUMBNAIL_PATH.read_bytes()
+        except OSError:
+            _THUMBNAIL = None
+    return _THUMBNAIL
 
 
 async def execute(client, m, prefix, **kwargs):
@@ -38,51 +56,51 @@ async def execute(client, m, prefix, **kwargs):
                 cat_title = target_cat.replace("_", " ")
 
                 menu += f"✦ *{cat_title}* ✦\n"
-                menu += "_(⁠≧⁠▽⁠≦⁠) Ini dia isinya:_\n\n"
+                menu += f"_Here's what's inside~ {texts.HAPPY}_\n\n"
 
                 for cmd in sorted(categorized[target_cat], key=lambda x: x["command"]):
                     menu += f"  ∘ `{prefix}{cmd['command']}` — {cmd['name']}\n"
 
-                menu += "\n_Enjoy!_"
+                menu += f"\n_Enjoy~ {texts.LOVE}_"
 
             else:
-                menu += f"Hah? Kategori *{query_cat}* ga ada cik (⁠ ⁠･ั⁠﹏⁠･ั⁠)\n"
-                menu += f"Coba cek lagi pakai `{prefix}menu`"
+                menu += f"Eh? Category *{query_cat}* doesn't exist {texts.SAD}\n"
+                menu += f"Try checking `{prefix}menu` instead~"
 
         else:
-            menu += "Hai! Mau butuh apa? (⁠≧⁠▽⁠≦⁠)\n"
+            menu += f"Hiya~ what can Lilith do for you? {texts.HAPPY}\n"
             menu += "━━━━━━━━━━━━━━━━\n"
-            menu += "*DAFTAR KATEGORI MENU*\n\n"
+            menu += "*MENU CATEGORIES*\n\n"
 
             for cat in sorted(categorized):
                 pretty_cat = cat.lower()
                 menu += f"  › `{prefix}menu {pretty_cat}`\n"
 
             menu += "\n━━━━━━━━━━━━━━━━\n"
-            menu += " _Ketik salah satu command di atas ya!_"
-        with open("bot/files/lilith.jpg", "rb") as foto:
-            lilith = foto.read()
+            menu += f"_Type one of the commands above~ {texts.SPARKLE}_"
+
+        ad_reply = {
+            "title": "Hello there~!",
+            "body": f"Uptime: {Uptime.human()}",
+            "mediaType": 1,
+            "renderLargerThumbnail": True,
+        }
+        thumbnail = _get_thumbnail()
+        if thumbnail is not None:
+            ad_reply["thumbnail"] = thumbnail
+
         await client.send_message(
             m.chat,
             menu,
-            context_info=ContextInfo(
-                externalAdReply={
-                    "title": "Halo kak!",
-                    "body": "Uptime : " + Uptime.human(),
-                    "thumbnail": lilith,
-                    "mediaType": 1,
-                    "renderLargerThumbnail": True,
-                }
-            ),
+            context_info=ContextInfo(externalAdReply=ad_reply),
         )
-        # await client.send_image(m.chat, "files/lilith.jpg", caption=menu)
     except Exception as e:
-        await m.reply(f"❌ Error: {e!s}")
+        await m.reply(texts.err(e))
 
 
 plugin = {
     "command": "help",
-    "name": "Bantuan",
+    "name": "Help",
     "category": "general",
     "alias": ["menu", "cmd"],
     "exec": execute,

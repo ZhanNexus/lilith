@@ -130,8 +130,18 @@ def load_plugins():
             except Exception as e:
                 print(f"❌ Error {plugin_file.name}: {e}")
 
+    logic_plugins = [
+        p for p in new_plugins if "command" not in p.get("config", {})
+    ]
     client.plugins = new_plugins
     client.command_plugins = new_commands
+    client.logic_plugins = logic_plugins
+    client.logic_needs_admin = any(
+        p.get("config", {}).get("admin") for p in logic_plugins
+    )
+    client.logic_needs_bot_admin = any(
+        p.get("config", {}).get("botAdmin") for p in logic_plugins
+    )
     print(f"⚡ {len(new_plugins)} plugins | {len(new_commands)} commands.")
 
 
@@ -170,7 +180,7 @@ async def restart_bot():
             env,
         )
     except Exception as e:
-        print(f"❌ Restart gagal: {e}")
+        print(f"❌ Restart failed: {e}")
 
 
 async def start_bot():
@@ -202,7 +212,7 @@ async def start_bot():
         observer.stop()
         observer.join(timeout=5)
         if observer.is_alive():
-            print("⚠️ Watcher tidak berhenti dalam 5 detik.")
+            print("⚠️ Watcher did not stop within 5 seconds.")
         await drain_background_tasks(timeout=5.0)
 
 

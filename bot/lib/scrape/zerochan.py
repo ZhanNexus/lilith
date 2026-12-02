@@ -7,7 +7,9 @@ def zerochan(query, limit=5):
     headers = {"User-Agent": "axios/1.9.0"}
 
     try:
-        response = requests.get(f"https://www.zerochan.net/{query}", headers=headers)
+        response = requests.get(
+            f"https://www.zerochan.net/{query}", headers=headers, timeout=30
+        )
         response.raise_for_status()
         soup = BeautifulSoup(response.text, "html.parser")
         thumbs_ul = soup.find("ul", id="thumbs2")

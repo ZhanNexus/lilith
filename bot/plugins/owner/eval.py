@@ -7,6 +7,7 @@ from typing import Any
 from neonize.aioze.client import NewAClient
 from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
 
+from bot.lib import texts
 from bot.lib.msg_store import store
 from bot.lib.serialize import Mess
 
@@ -38,7 +39,7 @@ async def eval_message(m: Mess, cmd: str, client: NewAClient, store: store):
 
     try:
         status_msg_info = await client.send_message(
-            m.chat, "🔄 Processing eval command..."
+            m.chat, f"Running eval~ {texts.SPARKLE}"
         )
         status_msg_id = status_msg_info.ID
 
@@ -96,13 +97,15 @@ async def eval_message(m: Mess, cmd: str, client: NewAClient, store: store):
                     m.chat,
                     temp_file_name,
                     filename="eval_output.txt",
-                    caption=f"📝 Eval output (too long):\n```python\n{cmd[:50]}{'...' if len(cmd) > 50 else ''}\n```",
+                    caption=f"Eval output was too long~ {texts.SHY}\n```python\n{cmd[:50]}{'...' if len(cmd) > 50 else ''}\n```",
                     quoted=m.message,
                 )
                 await client.edit_message(
                     m.chat,
                     status_msg_id,
-                    Message(conversation="✅ Eval done. Output sent as file."),
+                    Message(
+                        conversation=f"All done~ sent the output as a file! {texts.OK}"
+                    ),
                 )
             finally:
                 if os.path.exists(temp_file_name):
@@ -129,7 +132,7 @@ async def eval_message(m: Mess, cmd: str, client: NewAClient, store: store):
                 os.remove(temp_file_name)
             except:
                 pass
-        error_msg = f"💥 *Eval Error (Outer):*\n```python\n{outer_error!s}\n```\n```traceback\n{error_trace[-1000:]}\n```"
+        error_msg = f"Oopsie~ *Eval Error (Outer):* {texts.SAD}\n```python\n{outer_error!s}\n```\n```traceback\n{error_trace[-1000:]}\n```"
         try:
             if status_msg_info:
                 await client.edit_message(
@@ -144,12 +147,15 @@ async def eval_message(m: Mess, cmd: str, client: NewAClient, store: store):
 async def execute(client, m, is_owner, text, body, store, **kwargs):
     if body.startswith("×>"):
         if not is_owner:
-            await client.send_message(m.chat, "❌ Only owner can use eval!")
+            await client.send_message(
+                m.chat, f"Ehehe~ only my owner-sama can use eval! {texts.ANGRY}"
+            )
             return
         cmd = body[2:].strip()
         if not cmd:
             await client.send_message(
-                m.chat, "❌ Please provide code to evaluate. Usage: `=> print('Hello')`"
+                m.chat,
+                f"Please give me some code to run~ {texts.THINK}\nUsage: `×> print('Hello')`",
             )
             return
         try:
@@ -159,7 +165,7 @@ async def execute(client, m, is_owner, text, body, store, **kwargs):
             print(f"[Eval Handler Error] {e}\n{error_trace}")
             await client.send_message(
                 m.chat,
-                f"💥 *Error in eval handler setup:*\n```python\n{e!s}\n```\n```traceback\n{error_trace[-500:]}\n```",
+                f"Oopsie~ *Error in eval handler setup:* {texts.SAD}\n```python\n{e!s}\n```\n```traceback\n{error_trace[-500:]}\n```",
             )
 
 

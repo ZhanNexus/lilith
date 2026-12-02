@@ -4,6 +4,8 @@ import time
 
 import httpx
 
+from bot.lib import texts
+
 
 def format_size(bytes_val):
     if not bytes_val:
@@ -30,7 +32,7 @@ async def execute(client, m, body, text, **kwargs):
         m.quoted if (m.quoted and m.quoted.is_media) else (m if m.is_media else None)
     )
     if not target:
-        return await m.reply("Reply media!")
+        return await m.reply(texts.need("or reply to a media file~"))
 
     info = target.media_info
     raw_size = int(info.get("fileLength", 0))
@@ -60,7 +62,7 @@ async def execute(client, m, body, text, **kwargs):
                     files={"file": ("file", buff)},
                 )
                 res_url = f"https://telegra.ph{res.json()['src']}"
-            except:
+            except Exception:
                 pass
 
         if not res_url:
@@ -81,15 +83,15 @@ async def execute(client, m, body, text, **kwargs):
 
                         if res_url:
                             break
-                except:
+                except Exception:
                     continue
 
         if res_url:
             await m.reply(
-                f"*Size:* {readable_size}\n*Filename:* {fname}\n*URL:* {res_url}"
+                f"Uploaded~! {texts.HAPPY}\n*Size:* {readable_size}\n*Filename:* {fname}\n*URL:* {res_url}"
             )
         else:
-            await m.reply("Upload failed.")
+            await m.reply(f"Aw~ upload failed {texts.SAD}")
 
 
 plugin = {

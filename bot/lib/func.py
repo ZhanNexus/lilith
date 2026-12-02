@@ -8,7 +8,7 @@ from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import ContextInfo
 class MyFunc:
     def __init__(self, client):
         self.client = client
-        # key: Chat.User (str) -> ContextInfo siap pakai
+        # key: Chat.User (str) -> ready-to-use ContextInfo
         self._expiration_context: dict[str, ContextInfo] = {}
         self._patch_send_message()
 
