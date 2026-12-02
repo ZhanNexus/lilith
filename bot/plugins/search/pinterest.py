@@ -1,9 +1,9 @@
-import asyncio
+
 import random
 from urllib.parse import urlsplit
+import json
 
-import httpx
-from neonize.ext.interactive_message import CarouselMessage
+from neonize.ext.interactive_message.carousel import CarouselMessage
 
 from bot.lib import texts
 from bot.lib.scrape import pins
@@ -18,35 +18,15 @@ def _is_image_url(url: str) -> bool:
 
 
 def _build_card(data: dict) -> dict:
-    title = (
-        (data.get("caption") or "").strip()[:CAPTION_MAX]
-        or "Pinterest"
-    )
-
-    source = data.get("source", "")
-    upload_by = data.get("upload_by", "-")
-
-    buttons = []
-
-    if source:
-        buttons.append({
-            "name": "cta_url",
-            "buttonParamsJSON": (
-                '{"display_text":"Source",'
-                f'"url":"{source}",'
-                '"merchant_url":"https://www.pinterest.com"}'
-            ),
-        })
-
     return {
-        "title": title,
-        "card_body": f"*Uploaded by:* {upload_by}",
-        "card_footer": "Pinterest",
         "image_url": data["image"],
-        "buttons": buttons,
+        "card_body": (
+            f"*Uploaded by:* {data.get('upload_by', '-')}"
+        ),
+        "buttons": [],
     }
-
-
+    
+    
 async def execx(client, m, text, **kwargs):
     try:
         if not text:
@@ -71,44 +51,7 @@ async def execx(client, m, text, **kwargs):
         await m.react("🔎")
         await m.react("⏳")
 
-        # Validasi image URL agar card yang gagal tidak ikut dikirim.
-        pool = candidates[: MAX_CARDS * 2]
-
-        async with httpx.AsyncClient(
-            follow_redirects=True,
-            timeout=20,
-        ) as http:
-
-            async def check_image(data: dict) -> bool:
-                try:
-                    resp = await http.get(data["image"])
-                    resp.raise_for_status()
-
-                    content_type = resp.headers.get(
-                        "content-type", ""
-                    ).lower()
-
-                    return content_type.startswith("image/")
-
-                except Exception:
-                    return False
-
-            checks = await asyncio.gather(
-                *(check_image(d) for d in pool),
-                return_exceptions=True,
-            )
-
-        valid_candidates = [
-            data
-            for data, valid in zip(pool, checks)
-            if valid is True
-        ][:MAX_CARDS]
-
-        if not valid_candidates:
-            await m.react("❌")
-            return await m.reply(
-                f"Aw~ couldn't load the photos {texts.SAD}"
-            )
+        valid_candidates = candidates[:MAX_CARDS]
 
         cards = [
             _build_card(data)
