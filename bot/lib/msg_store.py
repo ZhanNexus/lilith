@@ -179,12 +179,6 @@ class InMemoryStore:
                     stored_msg.message_id
                 )
 
-    def get_message_by_index(self, index: int) -> StoredMessage | None:
-        """Get message by index from in-memory store"""
-        if 0 <= index < len(self._messages_list):
-            return self._messages_list[index]
-        return None
-
     def get_message(self, message_id: str) -> StoredMessage | None:
         """Get message by ID from in-memory store"""
         return self._messages.get(message_id)
@@ -408,10 +402,6 @@ class MessageStore:
         await asyncio.get_event_loop().run_in_executor(
             None, self.db_manager.save_messages_batch, stored_messages
         )
-
-    def get_message_by_index(self, index: int) -> StoredMessage | None:
-        """Get message by index from in-memory store"""
-        return self.in_memory_store.get_message_by_index(index)
 
     def get_message(self, message_id: str) -> StoredMessage | None:
         """Get message by ID (check memory first, then database)"""
