@@ -245,9 +245,8 @@ async def pinterest(query: str, limit: int = 20) -> list[dict[str, Any]]:
                     if len(container) >= limit:
                         break
                     images = result.get("images") or {}
-                    img = (images.get("orig") or {}).get("url") or (
-                        images.get("736x") or {}
-                    ).get("url")
+                    orig_img = (images.get("orig") or {}).get("url")
+                    img = (images.get("736x") or {}).get("url") or orig_img
                     if not img:
                         continue
 
@@ -256,7 +255,7 @@ async def pinterest(query: str, limit: int = 20) -> list[dict[str, Any]]:
                     source = (
                         f"https://id.pinterest.com/pin/{pid}"
                         if pid.isdigit()
-                        else img
+                        else (orig_img or img)
                     )
                     container.append(
                         {
