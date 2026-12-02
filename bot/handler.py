@@ -5,7 +5,9 @@ Core Message Handler.
 import asyncio
 import json
 import os
+import time
 import traceback
+from collections import OrderedDict
 from datetime import datetime
 
 from termcolor import colored
@@ -19,6 +21,50 @@ _USER_BAN_CACHE = None
 _GROUP_BAN_CACHE = None
 _OWN_BOT_CACHE = None
 _OWNER_CACHE = set(config.owner) if hasattr(config, "owner") else set()
+
+_PN_CACHE_MAX = 2048
+_PN_CACHE_TTL = 3600.0
+_PN_CACHE: OrderedDict[str, tuple[str, float]] = OrderedDict()
+_BACKGROUND_TASKS: set[asyncio.Task] = set()
+
+
+def _track_task(task: asyncio.Task):
+    _BACKGROUND_TASKS.add(task)
+    task.add_done_callback(_BACKGROUND_TASKS.discard)
+
+
+async def drain_background_tasks(timeout: float = 5.0):
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout
+    while _BACKGROUND_TASKS:
+        remaining = deadline - loop.time()
+        if remaining <= 0:
+            break
+        pending = list(_BACKGROUND_TASKS)
+        await asyncio.wait(pending, timeout=remaining)
+    if _BACKGROUND_TASKS:
+        pending = list(_BACKGROUND_TASKS)
+        for task in pending:
+            task.cancel()
+        await asyncio.gather(*pending, return_exceptions=True)
+
+
+async def _resolve_pn(client, jid) -> str | None:
+    key = jid.User
+    now = time.monotonic()
+    cached = _PN_CACHE.get(key)
+    if cached is not None and now - cached[1] < _PN_CACHE_TTL:
+        _PN_CACHE.move_to_end(key)
+        return cached[0]
+    try:
+        pn = (await client.get_pn_from_lid(jid)).User
+    except Exception:
+        pn = None
+    if pn:
+        _PN_CACHE[key] = (pn, now)
+        if len(_PN_CACHE) > _PN_CACHE_MAX:
+            _PN_CACHE.popitem(last=False)
+    return pn
 
 
 def _load_ban_caches():
@@ -54,7 +100,7 @@ def is_group_banned(group_id: str) -> bool:
     return group_id in _GROUP_BAN_CACHE
 
 
-async def get_group_info_cached(client, chat_jid, timeout=300):
+async def get_group_info_cached(client, chat_jid):
     group_id = chat_jid.User
     cached_info = cache_manager.get_group_info_cached(group_id)
 
@@ -70,7 +116,7 @@ async def get_group_info_cached(client, chat_jid, timeout=300):
         return None
 
 
-async def check_admin_status_cached(client, group_info, sender, timeout=300):
+async def check_admin_status_cached(client, group_info, sender):
     if not group_info:
         return False
 
@@ -158,12 +204,15 @@ async def handler(client, message):
         if _USER_BAN_CACHE is None:
             _load_ban_caches()
 
+        plugins = client.plugins
+        commands = client.command_plugins
+
         m = Mess(client, message)
 
         if is_message_duplicate(m.chat.User, m.sender.User, m.id):
             return
 
-        asyncio.create_task(save_message_to_store(client, message))
+        _track_task(asyncio.create_task(save_message_to_store(client, message)))
 
         if hasattr(client, "my_func") and hasattr(client.my_func, "set_expiration"):
             msg = message.Message
@@ -181,17 +230,13 @@ async def handler(client, message):
         )
 
         is_group = m.is_group
-        groupMetadata = None
 
         sender_id = m.sender.User if m.sender.Server == "s.whatsapp.net" else None
         is_owner = sender_id in _OWNER_CACHE if sender_id else False
 
         if not is_owner and m.sender.Server == "lid":
-            try:
-                pn = await client.get_pn_from_lid(m.sender)
-                is_owner = pn.User in _OWNER_CACHE
-            except:
-                is_owner = False
+            pn = await _resolve_pn(client, m.sender)
+            is_owner = pn in _OWNER_CACHE if pn else False
 
         if not is_owner and _OWN_BOT_CACHE:
             is_owner = (
@@ -214,33 +259,25 @@ async def handler(client, message):
 
         is_admin = False
         isBotAdmin = False
+        groupMetadata = None
 
-        if is_group:
-            groupMetadata = await get_group_info_cached(client, m.chat)
+        cmd_info = commands.get(command_name) if is_cmd else None
 
-            if is_cmd or any(
-                plugin.get("config", {}).get("admin") for plugin in client.plugins
-            ):
+        if cmd_info:
+            if cmd_info.get("owner", False) and not is_owner:
+                await m.reply("❌ Kamu bukan owner!")
+                return
+
+            if is_group:
+                groupMetadata = await get_group_info_cached(client, m.chat)
                 if groupMetadata:
                     is_admin = await check_admin_status_cached(
                         client, groupMetadata, m.sender
                     )
-
-                    if is_cmd or any(
-                        plugin.get("config", {}).get("botAdmin")
-                        for plugin in client.plugins
-                    ):
-                        user_bot = await client.get_me()
-                        isBotAdmin = await check_admin_status_cached(
-                            client, groupMetadata, user_bot.LID
-                        )
-
-        if is_cmd and command_name in client.command_plugins:
-            cmd_info = client.command_plugins[command_name]
-
-            if cmd_info.get("owner", False) and not is_owner:
-                await m.reply("❌ Kamu bukan owner!")
-                return
+                    user_bot = await client.get_me()
+                    isBotAdmin = await check_admin_status_cached(
+                        client, groupMetadata, user_bot.LID
+                    )
 
             if cmd_info.get("admin", False) and not (is_owner or is_admin):
                 await m.reply("❌ Perlu jadi admin grup!")
@@ -274,7 +311,30 @@ async def handler(client, message):
             )
             return
 
-        for plugin in client.plugins:
+        needs_admin = any(
+            plugin.get("config", {}).get("admin")
+            for plugin in plugins
+            if "command" not in plugin.get("config", {})
+        )
+        needs_bot_admin = any(
+            plugin.get("config", {}).get("botAdmin")
+            for plugin in plugins
+            if "command" not in plugin.get("config", {})
+        )
+
+        if is_group and (needs_admin or needs_bot_admin):
+            groupMetadata = await get_group_info_cached(client, m.chat)
+            if needs_admin and groupMetadata:
+                is_admin = await check_admin_status_cached(
+                    client, groupMetadata, m.sender
+                )
+            if needs_bot_admin and groupMetadata:
+                user_bot = await client.get_me()
+                isBotAdmin = await check_admin_status_cached(
+                    client, groupMetadata, user_bot.LID
+                )
+
+        for plugin in plugins:
             config_data = plugin.get("config", {})
             if "command" in config_data:
                 continue
