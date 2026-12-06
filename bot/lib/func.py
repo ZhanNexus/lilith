@@ -41,9 +41,7 @@ class MyFunc:
         if expiration > 0:
             current = self._expiration_context.get(chat_user)
             if current is None or current.expiration != expiration:
-                self._expiration_context[chat_user] = ContextInfo(
-                    expiration=expiration
-                )
+                self._expiration_context[chat_user] = ContextInfo(expiration=expiration)
         else:
             self._expiration_context.pop(chat_user, None)
 

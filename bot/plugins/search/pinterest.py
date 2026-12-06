@@ -1,7 +1,5 @@
-
 import random
 from urllib.parse import urlsplit
-import json
 
 from neonize.ext.interactive_message.carousel import CarouselMessage
 
@@ -20,13 +18,11 @@ def _is_image_url(url: str) -> bool:
 def _build_card(data: dict) -> dict:
     return {
         "image_url": data["image"],
-        "card_body": (
-            f"*Uploaded by:* {data.get('upload_by', '-')}"
-        ),
+        "card_body": (f"*Uploaded by:* {data.get('upload_by', '-')}"),
         "buttons": [],
     }
-    
-    
+
+
 async def execx(client, m, text, **kwargs):
     try:
         if not text:
@@ -36,15 +32,10 @@ async def execx(client, m, text, **kwargs):
 
         results = await pins(text, limit=20)
 
-        candidates = [
-            d for d in results
-            if _is_image_url(d.get("image", ""))
-        ]
+        candidates = [d for d in results if _is_image_url(d.get("image", ""))]
 
         if not candidates:
-            return await m.reply(
-                f"Aw~ couldn't find any photos {texts.SAD}"
-            )
+            return await m.reply(f"Aw~ couldn't find any photos {texts.SAD}")
 
         random.shuffle(candidates)
 
@@ -53,10 +44,7 @@ async def execx(client, m, text, **kwargs):
 
         valid_candidates = candidates[:MAX_CARDS]
 
-        cards = [
-            _build_card(data)
-            for data in valid_candidates
-        ]
+        cards = [_build_card(data) for data in valid_candidates]
 
         carousel = (
             CarouselMessage()

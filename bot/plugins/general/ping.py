@@ -14,9 +14,7 @@ async def execute(client, m, **kwargs):
         await client.edit_message(
             m.chat,
             msg.ID,
-            Message(
-                conversation=f"Pong~! {texts.OK}\n*Speed:* `{latency:.2f}ms`"
-            ),
+            Message(conversation=f"Pong~! {texts.OK}\n*Speed:* `{latency:.2f}ms`"),
         )
     except Exception as e:
         await m.reply(texts.err(e))

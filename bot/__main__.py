@@ -46,9 +46,7 @@ class GlobalWatcher(FileSystemEventHandler):
         py_paths = [
             path
             for path in paths
-            if path
-            and path.endswith(".py")
-            and "__pycache__" not in Path(path).parts
+            if path and path.endswith(".py") and "__pycache__" not in Path(path).parts
         ]
         if not py_paths:
             return
@@ -96,9 +94,7 @@ def load_plugins():
                 continue
             try:
                 rel_path = plugin_file.relative_to(PLUGINS_DIR)
-                module_name = (
-                    f"bot.plugins.{rel_path.with_suffix('').as_posix().replace('/', '.')}"
-                )
+                module_name = f"bot.plugins.{rel_path.with_suffix('').as_posix().replace('/', '.')}"
                 if module_name in sys.modules:
                     del sys.modules[module_name]
 
@@ -130,9 +126,7 @@ def load_plugins():
             except Exception as e:
                 print(f"❌ Error {plugin_file.name}: {e}")
 
-    logic_plugins = [
-        p for p in new_plugins if "command" not in p.get("config", {})
-    ]
+    logic_plugins = [p for p in new_plugins if "command" not in p.get("config", {})]
     client.plugins = new_plugins
     client.command_plugins = new_commands
     client.logic_plugins = logic_plugins
@@ -168,9 +162,7 @@ async def restart_bot():
     env = os.environ.copy()
     root = str(REPO_ROOT)
     env["PYTHONPATH"] = (
-        root + os.pathsep + env["PYTHONPATH"]
-        if env.get("PYTHONPATH")
-        else root
+        root + os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else root
     )
 
     try:

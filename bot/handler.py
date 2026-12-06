@@ -343,12 +343,10 @@ async def handler(client, message):
                 if "command" not in plugin.get("config", {})
             ]
             needs_admin = any(
-                plugin.get("config", {}).get("admin")
-                for plugin in logic_plugins
+                plugin.get("config", {}).get("admin") for plugin in logic_plugins
             )
             needs_bot_admin = any(
-                plugin.get("config", {}).get("botAdmin")
-                for plugin in logic_plugins
+                plugin.get("config", {}).get("botAdmin") for plugin in logic_plugins
             )
         else:
             needs_admin = getattr(client, "logic_needs_admin", False)

@@ -52,9 +52,7 @@ async def execx(client, m, text, command, **kwargs):
 
         yt = YTDL()
         audio_url = await yt.download(url, "128k")
-        await client.send_audio(
-            m.chat, audio_url.get("downloadUrl"), quoted=m.message
-        )
+        await client.send_audio(m.chat, audio_url.get("downloadUrl"), quoted=m.message)
         await m.react("✅")
     except Exception as e:
         await m.reply(texts.err(e))
