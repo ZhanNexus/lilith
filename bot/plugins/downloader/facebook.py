@@ -10,7 +10,7 @@ async def execute(client, m, text, **kwargs):
             return await m.reply(f"Where's the Facebook link? {texts.THINK}")
 
         async with httpx.AsyncClient() as client:
-            response = await client.get(RYZUMI_API_URL, params={"url": text})
+            response = await client.get(RYZUMI_API_URL+"/api/downloader/facebook", params={"url": text})
             data = response.json()
 
         link = data["result"]["media"]["all"][0]["downloadUrl"]
